@@ -1,5 +1,4 @@
 #pragma once
-#pragma once
 #include "Penggajian.h"
 #include <msclr/marshal_cppstd.h>
 using namespace std;
@@ -9,13 +8,16 @@ namespace PayrollIn {
     using namespace System::Windows::Forms;
     using namespace System::Drawing;
 
-    inline string KeStd(String^ s) {
-        return msclr::interop::marshal_as<string>(s);
+
+    string KeStd(String^ teks) {
+        return msclr::interop::marshal_as<string>(teks);
     }
-    inline String^ KeNet(const string& s) {
-        return gcnew String(s.c_str());
+
+    String^ KeNet(string teks) {
+        return gcnew String(teks.c_str());
     }
-    inline String^ Rupiah(double nilai) {
+
+    String^ Rupiah(double nilai) {
         return "Rp " + nilai.ToString("N0",
             System::Globalization::CultureInfo::GetCultureInfo("id-ID"));
     }
@@ -23,28 +25,23 @@ namespace PayrollIn {
     public ref class PayrollForm : public Form
     {
     private:
-        Penggajian* pg;
+        Penggajian* penggajian;
 
         TextBox^ txtId;
         TextBox^ txtNama;
-        ComboBox^ cmbJenis;
         TextBox^ txtGajiPokok;
+        ComboBox^ cmbJenis;
         NumericUpDown^ numMasaKerja;
         NumericUpDown^ numLembur;
-        Button^ btnTambah;
-        Button^ btnUpdateLembur;
-        Button^ btnSlip;
-        Button^ btnHapus;
-        Button^ btnReset;
-        DataGridView^ dgvKaryawan;
+        DataGridView^ tabel;
         Label^ lblTotal;
-        Label^ lblTertinggi;
         Label^ lblRataRata;
+        Label^ lblTertinggi;
 
     public:
         PayrollForm()
         {
-            pg = new Penggajian();
+            penggajian = new Penggajian();
             BuatTampilan();
             cmbJenis->SelectedIndex = 0;
             TampilkanTabel();
@@ -52,70 +49,71 @@ namespace PayrollIn {
 
         ~PayrollForm()
         {
-            delete pg;
+            delete penggajian;
         }
 
     private:
-        // ---------- helper pembuat kontrol ----------
+
         Label^ BuatLabel(String^ teks, int x, int y)
         {
-            Label^ l = gcnew Label();
-            l->Text = teks;
-            l->Location = Point(x, y);
-            l->AutoSize = true;
-            this->Controls->Add(l);
-            return l;
+            Label^ label = gcnew Label();
+            label->Text = teks;
+            label->Location = Point(x, y);
+            label->AutoSize = true;
+            Controls->Add(label);
+            return label;
         }
 
-        TextBox^ BuatTextBox(int x, int y, int w)
+        TextBox^ BuatTextBox(int x, int y, int lebar)
         {
-            TextBox^ t = gcnew TextBox();
-            t->Location = Point(x, y);
-            t->Width = w;
-            this->Controls->Add(t);
-            return t;
+            TextBox^ kotak = gcnew TextBox();
+            kotak->Location = Point(x, y);
+            kotak->Width = lebar;
+            Controls->Add(kotak);
+            return kotak;
         }
 
-        NumericUpDown^ BuatNumeric(int x, int y, int w, int maks)
+        NumericUpDown^ BuatAngka(int x, int y, int maksimal)
         {
-            NumericUpDown^ n = gcnew NumericUpDown();
-            n->Location = Point(x, y);
-            n->Width = w;
-            n->Minimum = 0;
-            n->Maximum = maks;
-            this->Controls->Add(n);
-            return n;
+            NumericUpDown^ angka = gcnew NumericUpDown();
+            angka->Location = Point(x, y);
+            angka->Width = 70;
+            angka->Maximum = maksimal;
+            Controls->Add(angka);
+            return angka;
         }
 
-        Button^ BuatTombol(String^ teks, int x, EventHandler^ aksi)
+        Button^ BuatTombol(String^ teks, int x)
         {
-            Button^ b = gcnew Button();
-            b->Text = teks;
-            b->Location = Point(x, 105);
-            b->Size = System::Drawing::Size(125, 32);
-            b->FlatStyle = FlatStyle::Flat;
-            b->BackColor = Color::FromArgb(46, 117, 182);
-            b->ForeColor = Color::White;
-            b->Click += aksi;
-            this->Controls->Add(b);
-            return b;
+            Button^ tombol = gcnew Button();
+            tombol->Text = teks;
+            tombol->Location = Point(x, 105);
+            tombol->Size = System::Drawing::Size(125, 32);
+            tombol->FlatStyle = FlatStyle::Flat;
+            tombol->BackColor = Color::FromArgb(46, 117, 182);
+            tombol->ForeColor = Color::White;
+            Controls->Add(tombol);
+            return tombol;
         }
 
-        // ---------- susun tampilan ----------
+
         void BuatTampilan()
         {
-            this->Text = "PayrollIn - Sistem Penggajian Karyawan";
-            this->ClientSize = System::Drawing::Size(820, 560);
-            this->StartPosition = FormStartPosition::CenterScreen;
-            this->FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedSingle;
-            this->MaximizeBox = false;
-            this->Font = gcnew System::Drawing::Font("Segoe UI", 9.5f);
+            // jendela
+            Text = "PayrollIn - Sistem Penggajian Karyawan";
+            ClientSize = System::Drawing::Size(820, 560);
+            StartPosition = FormStartPosition::CenterScreen;
+            FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedSingle;
+            MaximizeBox = false;
+            Font = gcnew System::Drawing::Font("Segoe UI", 9.5f);
 
-            // baris 1
+            // input baris 1
             BuatLabel("ID", 20, 23);
             txtId = BuatTextBox(110, 20, 150);
+
             BuatLabel("Nama", 290, 23);
             txtNama = BuatTextBox(340, 20, 200);
+
             BuatLabel("Jenis", 570, 23);
             cmbJenis = gcnew ComboBox();
             cmbJenis->Location = Point(620, 20);
@@ -124,83 +122,89 @@ namespace PayrollIn {
             cmbJenis->Items->Add("Tetap");
             cmbJenis->Items->Add("Kontrak");
             cmbJenis->Items->Add("Magang");
-            cmbJenis->SelectedIndexChanged +=
-                gcnew EventHandler(this, &PayrollForm::cmbJenis_Changed);
-            this->Controls->Add(cmbJenis);
+            cmbJenis->SelectedIndexChanged += gcnew EventHandler(this, &PayrollForm::JenisDiganti);
+            Controls->Add(cmbJenis);
 
-            // baris 2
+            // input baris 2
             BuatLabel("Gaji Pokok", 20, 63);
             txtGajiPokok = BuatTextBox(110, 60, 150);
-            BuatLabel("Masa Kerja (thn)", 290, 63);
-            numMasaKerja = BuatNumeric(410, 60, 70, 50);
-            BuatLabel("Jam Lembur", 510, 63);
-            numLembur = BuatNumeric(595, 60, 70, 200);
 
-            // tombol
-            btnTambah = BuatTombol("Tambah", 20,
-                gcnew EventHandler(this, &PayrollForm::btnTambah_Click));
-            btnUpdateLembur = BuatTombol("Update Lembur", 155,
-                gcnew EventHandler(this, &PayrollForm::btnUpdateLembur_Click));
-            btnSlip = BuatTombol("Slip Gaji", 290,
-                gcnew EventHandler(this, &PayrollForm::btnSlip_Click));
-            btnHapus = BuatTombol("Hapus", 425,
-                gcnew EventHandler(this, &PayrollForm::btnHapus_Click));
-            btnReset = BuatTombol("Reset Form", 560,
-                gcnew EventHandler(this, &PayrollForm::btnReset_Click));
+            BuatLabel("Masa Kerja (thn)", 290, 63);
+            numMasaKerja = BuatAngka(410, 60, 50);
+
+            BuatLabel("Jam Lembur", 510, 63);
+            numLembur = BuatAngka(595, 60, 200);
+
+            // tombol, masing-masing dihubungkan ke fungsinya
+            BuatTombol("Tambah", 20)->Click += gcnew EventHandler(this, &PayrollForm::KlikTambah);
+            BuatTombol("Update Lembur", 155)->Click += gcnew EventHandler(this, &PayrollForm::KlikUpdateLembur);
+            BuatTombol("Slip Gaji", 290)->Click += gcnew EventHandler(this, &PayrollForm::KlikSlip);
+            BuatTombol("Hapus", 425)->Click += gcnew EventHandler(this, &PayrollForm::KlikHapus);
+            BuatTombol("Reset Form", 560)->Click += gcnew EventHandler(this, &PayrollForm::KlikReset);
 
             // tabel
-            dgvKaryawan = gcnew DataGridView();
-            dgvKaryawan->Location = Point(20, 150);
-            dgvKaryawan->Size = System::Drawing::Size(780, 330);
-            dgvKaryawan->Columns->Add("colId", "ID");
-            dgvKaryawan->Columns->Add("colNama", "Nama");
-            dgvKaryawan->Columns->Add("colJenis", "Jenis");
-            dgvKaryawan->Columns->Add("colKotor", "Gaji Kotor");
-            dgvKaryawan->Columns->Add("colPotongan", "Potongan");
-            dgvKaryawan->Columns->Add("colBersih", "Gaji Bersih");
-            dgvKaryawan->ReadOnly = true;
-            dgvKaryawan->AllowUserToAddRows = false;
-            dgvKaryawan->MultiSelect = false;
-            dgvKaryawan->RowHeadersVisible = false;
-            dgvKaryawan->SelectionMode = DataGridViewSelectionMode::FullRowSelect;
-            dgvKaryawan->AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode::Fill;
-            this->Controls->Add(dgvKaryawan);
+            tabel = gcnew DataGridView();
+            tabel->Location = Point(20, 150);
+            tabel->Size = System::Drawing::Size(780, 330);
+            tabel->Columns->Add("colId", "ID");
+            tabel->Columns->Add("colNama", "Nama");
+            tabel->Columns->Add("colJenis", "Jenis");
+            tabel->Columns->Add("colKotor", "Gaji Kotor");
+            tabel->Columns->Add("colPotongan", "Potongan");
+            tabel->Columns->Add("colBersih", "Gaji Bersih");
+            tabel->ReadOnly = true;
+            tabel->AllowUserToAddRows = false;
+            tabel->AllowUserToDeleteRows = false;
+            tabel->MultiSelect = false;
+            tabel->RowHeadersVisible = false;
+            tabel->SelectionMode = DataGridViewSelectionMode::FullRowSelect;
+            tabel->AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode::Fill;
 
-            // label rekap
-            lblTotal = BuatLabel("Total Pengeluaran Gaji: -", 20, 492);
-            lblRataRata = BuatLabel("Rata-rata Gaji: -", 420, 492);
-            lblTertinggi = BuatLabel("Gaji Tertinggi: -", 20, 520);
+            // urutan baris tabel harus tetap sama dengan urutan array
+            for (int i = 0; i < tabel->Columns->Count; i++) {
+                tabel->Columns[i]->SortMode = DataGridViewColumnSortMode::NotSortable;
+            }
+            Controls->Add(tabel);
+
+            // rekap di bagian bawah
+            lblTotal = BuatLabel("", 20, 492);
+            lblRataRata = BuatLabel("", 420, 492);
+            lblTertinggi = BuatLabel("", 20, 520);
         }
 
-        // ---------- isi tabel + rekap (PERULANGAN) ----------
+        // ================= FUNGSI BANTU =================
+
+        // Isi ulang tabel dan rekap
         void TampilkanTabel()
         {
-            dgvKaryawan->Rows->Clear();
-            for (int i = 0; i < pg->getJumlah(); i++)
-            {
-                Karyawan* k = pg->get(i);
-                double kotor = k->hitungGajiKotor();
-                double bersih = k->hitungGajiBersih();
+            tabel->Rows->Clear();
 
-                cli::array<Object^>^ baris = gcnew cli::array<Object^>(6);
-                baris[0] = KeNet(k->getId());
-                baris[1] = KeNet(k->getNama());
-                baris[2] = KeNet(k->getJenis());
-                baris[3] = Rupiah(kotor);
-                baris[4] = Rupiah(kotor - bersih);
-                baris[5] = Rupiah(bersih);
-                dgvKaryawan->Rows->Add(baris);
+            for (int i = 0; i < penggajian->getJumlah(); i++)
+            {
+                Karyawan* k = penggajian->get(i);
+                double gajiKotor = k->hitungGajiKotor();
+
+                tabel->Rows->Add(
+                    KeNet(k->getId()),
+                    KeNet(k->getNama()),
+                    KeNet(k->getJenis()),
+                    Rupiah(gajiKotor),
+                    Rupiah(k->hitungPotongan(gajiKotor)),
+                    Rupiah(k->hitungGajiBersih()));
             }
 
-            lblTotal->Text = "Total Pengeluaran Gaji: " + Rupiah(pg->hitungTotal());
-            lblRataRata->Text = "Rata-rata Gaji: " + Rupiah(pg->hitungRataRata());
+            lblTotal->Text = "Total Pengeluaran Gaji: " + Rupiah(penggajian->hitungTotal());
+            lblRataRata->Text = "Rata-rata Gaji: " + Rupiah(penggajian->hitungRataRata());
 
-            int idx = pg->cariTertinggi();
-            if (idx >= 0)
-                lblTertinggi->Text = "Gaji Tertinggi: " + KeNet(pg->get(idx)->getNama())
-                + " (" + Rupiah(pg->get(idx)->hitungGajiBersih()) + ")";
-            else
+            int tertinggi = penggajian->cariTertinggi();
+            if (tertinggi == -1) {
                 lblTertinggi->Text = "Gaji Tertinggi: -";
+            }
+            else {
+                Karyawan* k = penggajian->get(tertinggi);
+                lblTertinggi->Text = "Gaji Tertinggi: " + KeNet(k->getNama())
+                    + " (" + Rupiah(k->hitungGajiBersih()) + ")";
+            }
         }
 
         void BersihkanForm()
@@ -214,78 +218,92 @@ namespace PayrollIn {
             txtId->Focus();
         }
 
-        // ---------- event ----------
-        void cmbJenis_Changed(Object^ sender, EventArgs^ e)
+        void Peringatan(String^ pesan)
         {
-            numMasaKerja->Enabled = (cmbJenis->SelectedIndex == 0);  // hanya Tetap
-            numLembur->Enabled = (cmbJenis->SelectedIndex != 2);     // Magang tanpa lembur
+            MessageBox::Show(pesan, "Peringatan", MessageBoxButtons::OK, MessageBoxIcon::Warning);
         }
 
-        void btnTambah_Click(Object^ sender, EventArgs^ e)
+        // true jika ada baris tabel yang dipilih
+        bool AdaYangDipilih()
         {
-            String^ idText = txtId->Text->Trim();
-            String^ namaText = txtNama->Text->Trim();
-            double gaji;
+            if (tabel->CurrentRow == nullptr) {
+                MessageBox::Show("Pilih karyawan di tabel dulu!", "Info");
+                return false;
+            }
+            return true;
+        }
 
-            if (idText->Length == 0 || namaText->Length == 0) {
-                MessageBox::Show("ID dan Nama wajib diisi!", "Peringatan",
-                    MessageBoxButtons::OK, MessageBoxIcon::Warning);
+        // ================= AKSI TOMBOL =================
+
+        void JenisDiganti(Object^ sender, EventArgs^ e)
+        {
+            numMasaKerja->Enabled = (cmbJenis->Text == "Tetap");  // hanya karyawan tetap
+            numLembur->Enabled = (cmbJenis->Text != "Magang");    // magang tanpa lembur
+        }
+
+        void KlikTambah(Object^ sender, EventArgs^ e)
+        {
+            String^ teksId = txtId->Text->Trim();
+            String^ teksNama = txtNama->Text->Trim();
+            String^ teksGaji = txtGajiPokok->Text->Replace(".", "")->Trim();
+            double gaji = 0;
+
+            // periksa input
+            if (teksId == "" || teksNama == "") {
+                Peringatan("ID dan Nama wajib diisi!");
                 return;
             }
-            String^ gajiText = txtGajiPokok->Text->Replace(".", "")->Trim();
-            if (!Double::TryParse(gajiText, gaji) || gaji <= 0) {
-                MessageBox::Show("Gaji pokok harus berupa angka lebih dari 0!", "Peringatan",
-                    MessageBoxButtons::OK, MessageBoxIcon::Warning);
+            if (!Double::TryParse(teksGaji, gaji) || gaji <= 0) {
+                Peringatan("Gaji pokok harus berupa angka lebih dari 0!");
                 return;
             }
-            string id = KeStd(idText);
-            if (pg->cariIndex(id) != -1) {
-                MessageBox::Show("ID sudah terdaftar!", "Peringatan",
-                    MessageBoxButtons::OK, MessageBoxIcon::Warning);
+            if (penggajian->cariIndex(KeStd(teksId)) != -1) {
+                Peringatan("ID sudah terdaftar!");
                 return;
             }
-            if (pg->getJumlah() >= 100) {
-                MessageBox::Show("Kapasitas karyawan penuh (100)!", "Peringatan",
-                    MessageBoxButtons::OK, MessageBoxIcon::Warning);
+            if (penggajian->getJumlah() >= 100) {
+                Peringatan("Kapasitas karyawan penuh (100)!");
                 return;
             }
 
-            string nama = KeStd(namaText);
+            string id = KeStd(teksId);
+            string nama = KeStd(teksNama);
             int masaKerja = Convert::ToInt32(numMasaKerja->Value);
             int lembur = Convert::ToInt32(numLembur->Value);
 
-            Karyawan* k = nullptr;
-            switch (cmbJenis->SelectedIndex) {
-            case 0:  k = new KaryawanTetap(id, nama, gaji, masaKerja); break;
-            case 1:  k = new KaryawanKontrak(id, nama, gaji); break;
-            default: k = new Magang(id, nama, gaji); break;
+            // buat objek sesuai jenis karyawan
+            Karyawan* k;
+            if (cmbJenis->Text == "Tetap") {
+                k = new KaryawanTetap(id, nama, gaji, masaKerja);
+            }
+            else if (cmbJenis->Text == "Kontrak") {
+                k = new KaryawanKontrak(id, nama, gaji);
+            }
+            else {
+                k = new Magang(id, nama, gaji);
             }
             k->setJamLembur(lembur);
 
-            pg->tambah(k);
+            penggajian->tambah(k);
             TampilkanTabel();
             BersihkanForm();
         }
 
-        void btnUpdateLembur_Click(Object^ sender, EventArgs^ e)
+        void KlikUpdateLembur(Object^ sender, EventArgs^ e)
         {
-            if (dgvKaryawan->CurrentRow == nullptr) {
-                MessageBox::Show("Pilih karyawan di tabel dulu!", "Info");
-                return;
-            }
-            int idx = dgvKaryawan->CurrentRow->Index;
-            pg->get(idx)->setJamLembur(Convert::ToInt32(numLembur->Value));
+            if (!AdaYangDipilih()) return;
+
+            int index = tabel->CurrentRow->Index;
+            penggajian->get(index)->setJamLembur(Convert::ToInt32(numLembur->Value));
             TampilkanTabel();
         }
 
-        void btnSlip_Click(Object^ sender, EventArgs^ e)
+        void KlikSlip(Object^ sender, EventArgs^ e)
         {
-            if (dgvKaryawan->CurrentRow == nullptr) {
-                MessageBox::Show("Pilih karyawan di tabel dulu!", "Info");
-                return;
-            }
-            Karyawan* k = pg->get(dgvKaryawan->CurrentRow->Index);
-            double kotor = k->hitungGajiKotor();
+            if (!AdaYangDipilih()) return;
+
+            Karyawan* k = penggajian->get(tabel->CurrentRow->Index);
+            double gajiKotor = k->hitungGajiKotor();
 
             String^ slip = "========== SLIP GAJI ==========\n";
             slip += "Nama         : " + KeNet(k->getNama()) + "\n";
@@ -294,32 +312,30 @@ namespace PayrollIn {
             slip += "Gaji Pokok   : " + Rupiah(k->getGajiPokok()) + "\n";
             slip += "Tunjangan    : " + Rupiah(k->hitungTunjangan()) + "\n";
             slip += "Lembur       : " + Rupiah(k->hitungLembur()) + "\n";
-            slip += "Gaji Kotor   : " + Rupiah(kotor) + "\n";
-            slip += "Potongan     : " + Rupiah(k->hitungPotongan(kotor)) + "\n";
+            slip += "Gaji Kotor   : " + Rupiah(gajiKotor) + "\n";
+            slip += "Potongan     : " + Rupiah(k->hitungPotongan(gajiKotor)) + "\n";
             slip += "-------------------------------\n";
             slip += "GAJI BERSIH  : " + Rupiah(k->hitungGajiBersih()) + "\n";
             slip += "===============================";
 
-            MessageBox::Show(slip, "Slip Gaji", MessageBoxButtons::OK,
-                MessageBoxIcon::Information);
+            MessageBox::Show(slip, "Slip Gaji", MessageBoxButtons::OK, MessageBoxIcon::Information);
         }
 
-        void btnHapus_Click(Object^ sender, EventArgs^ e)
+        void KlikHapus(Object^ sender, EventArgs^ e)
         {
-            if (dgvKaryawan->CurrentRow == nullptr) {
-                MessageBox::Show("Pilih karyawan di tabel dulu!", "Info");
-                return;
-            }
-            if (MessageBox::Show("Yakin ingin menghapus karyawan ini?", "Konfirmasi",
-                MessageBoxButtons::YesNo, MessageBoxIcon::Question)
-                == System::Windows::Forms::DialogResult::Yes)
-            {
-                pg->hapus(dgvKaryawan->CurrentRow->Index);
+            if (!AdaYangDipilih()) return;
+
+            System::Windows::Forms::DialogResult jawaban = MessageBox::Show(
+                "Yakin ingin menghapus karyawan ini?", "Konfirmasi",
+                MessageBoxButtons::YesNo, MessageBoxIcon::Question);
+
+            if (jawaban == System::Windows::Forms::DialogResult::Yes) {
+                penggajian->hapus(tabel->CurrentRow->Index);
                 TampilkanTabel();
             }
         }
 
-        void btnReset_Click(Object^ sender, EventArgs^ e)
+        void KlikReset(Object^ sender, EventArgs^ e)
         {
             BersihkanForm();
         }
