@@ -1,49 +1,52 @@
 #pragma once
-#pragma once
 #include "Karyawan.h"
 using namespace std;
 
+// ===== Menyimpan dan mengolah daftar karyawan (maksimal 100) =====
 class Penggajian {
 private:
     Karyawan* daftar[100];
     int jumlah;
+
 public:
-    Penggajian() : jumlah(0) {
-        for (int i = 0; i < 100; i++) daftar[i] = nullptr;
+    Penggajian() {
+        jumlah = 0;
     }
+
     ~Penggajian() {
-        for (int i = 0; i < jumlah; i++) delete daftar[i];
+        for (int i = 0; i < jumlah; i++) {
+            delete daftar[i];
+        }
     }
 
-    int getJumlah() const { return jumlah; }
-    Karyawan* get(int i) const { return daftar[i]; }
+    int getJumlah() { return jumlah; }
+    Karyawan* get(int i) { return daftar[i]; }
 
-    int cariIndex(const string& id) const {
+    // Cari karyawan berdasarkan ID. Hasil -1 berarti tidak ada.
+    int cariIndex(string id) {
         for (int i = 0; i < jumlah; i++) {
-            if (daftar[i]->getId() == id) return i;
+            if (daftar[i]->getId() == id) {
+                return i;
+            }
         }
         return -1;
     }
 
-    bool tambah(Karyawan* k) {
-        if (jumlah >= 100) return false;
-        daftar[jumlah] = k;
+    void tambah(Karyawan* karyawan) {
+        daftar[jumlah] = karyawan;
         jumlah++;
-        return true;
     }
 
-    bool hapus(int idx) {
-        if (idx < 0 || idx >= jumlah) return false;
-        delete daftar[idx];
-        for (int i = idx; i < jumlah - 1; i++) {
+    // Hapus data, lalu geser data di belakangnya ke depan
+    void hapus(int index) {
+        delete daftar[index];
+        for (int i = index; i < jumlah - 1; i++) {
             daftar[i] = daftar[i + 1];
         }
-        daftar[jumlah - 1] = nullptr;
         jumlah--;
-        return true;
     }
 
-    double hitungTotal() const {
+    double hitungTotal() {
         double total = 0;
         for (int i = 0; i < jumlah; i++) {
             total += daftar[i]->hitungGajiBersih();
@@ -51,18 +54,24 @@ public:
         return total;
     }
 
-    double hitungRataRata() const {
-        if (jumlah == 0) return 0;
+    double hitungRataRata() {
+        if (jumlah == 0) {
+            return 0;
+        }
         return hitungTotal() / jumlah;
     }
 
-    int cariTertinggi() const {
-        if (jumlah == 0) return -1;
-        int idx = 0;
-        for (int i = 1; i < jumlah; i++) {
-            if (daftar[i]->hitungGajiBersih() > daftar[idx]->hitungGajiBersih())
-                idx = i;
+    // Cari index karyawan dengan gaji bersih terbesar. Hasil -1 berarti data kosong.
+    int cariTertinggi() {
+        if (jumlah == 0) {
+            return -1;
         }
-        return idx;
+        int tertinggi = 0;
+        for (int i = 1; i < jumlah; i++) {
+            if (daftar[i]->hitungGajiBersih() > daftar[tertinggi]->hitungGajiBersih()) {
+                tertinggi = i;
+            }
+        }
+        return tertinggi;
     }
 };
