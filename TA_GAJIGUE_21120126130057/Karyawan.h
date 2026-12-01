@@ -1,5 +1,4 @@
 #pragma once
-#pragma once
 #include <string>
 using namespace std;
 
@@ -9,74 +8,95 @@ protected:
     string nama;
     double gajiPokok;
     int jamLembur;
+
 public:
-    Karyawan(string i, string n, double g)
-        : id(i), nama(n), gajiPokok(g), jamLembur(0) {
+    Karyawan(string id, string nama, double gajiPokok) {
+        this->id = id;
+        this->nama = nama;
+        this->gajiPokok = gajiPokok;
+        jamLembur = 0;
     }
     virtual ~Karyawan() {}
 
-    string getId() const { return id; }
-    string getNama() const { return nama; }
-    double getGajiPokok() const { return gajiPokok; }
-    int getJamLembur() const { return jamLembur; }
-    void setJamLembur(int j) { jamLembur = j; }
+    string getId() { return id; }
+    string getNama() { return nama; }
+    double getGajiPokok() { return gajiPokok; }
+    void setJamLembur(int jam) { jamLembur = jam; }
 
-    virtual string getJenis() const = 0;
-    virtual double hitungTunjangan() const = 0;
-    virtual double hitungLembur() const = 0;
-    virtual double hitungPotongan(double gajiKotor) const = 0;
 
-    double hitungGajiKotor() const {
+    virtual string getJenis() = 0;
+    virtual double hitungTunjangan() = 0;
+    virtual double hitungLembur() = 0;
+    virtual double hitungPotongan(double gajiKotor) = 0;
+
+    double hitungGajiKotor() {
         return gajiPokok + hitungTunjangan() + hitungLembur();
     }
-    double hitungGajiBersih() const {
-        double kotor = hitungGajiKotor();
-        return kotor - hitungPotongan(kotor);
+
+    double hitungGajiBersih() {
+        double gajiKotor = hitungGajiKotor();
+        return gajiKotor - hitungPotongan(gajiKotor);
     }
 };
+
 
 class KaryawanTetap : public Karyawan {
 private:
     int masaKerja;
+
 public:
-    KaryawanTetap(string i, string n, double g, int mk)
-        : Karyawan(i, n, g), masaKerja(mk) {
+    KaryawanTetap(string id, string nama, double gajiPokok, int masaKerja)
+        : Karyawan(id, nama, gajiPokok) {
+        this->masaKerja = masaKerja;
     }
 
-    string getJenis() const override { return "Tetap"; }
+    string getJenis() { return "Tetap"; }
 
-    double hitungTunjangan() const override {
-        int tahun = (masaKerja > 10) ? 10 : masaKerja;
+
+    double hitungTunjangan() {
+        int tahun = masaKerja;
+        if (tahun > 10) {
+            tahun = 10;
+        }
         return gajiPokok * 0.02 * tahun;
     }
-    double hitungLembur() const override { return jamLembur * 20000.0; }
 
-    double hitungPotongan(double gajiKotor) const override {
+
+    double hitungLembur() { return jamLembur * 20000.0; }
+
+
+    double hitungPotongan(double gajiKotor) {
         double bpjs = gajiKotor * 0.02;
         double pajak = 0;
-        if (gajiKotor > 5000000) pajak = gajiKotor * 0.05;
+        if (gajiKotor > 5000000) {
+            pajak = gajiKotor * 0.05;
+        }
         return bpjs + pajak;
     }
 };
 
+
 class KaryawanKontrak : public Karyawan {
 public:
-    KaryawanKontrak(string i, string n, double g) : Karyawan(i, n, g) {}
-
-    string getJenis() const override { return "Kontrak"; }
-    double hitungTunjangan() const override { return 0; }
-    double hitungLembur() const override { return jamLembur * 15000.0; }
-    double hitungPotongan(double gajiKotor) const override {
-        return gajiKotor * 0.01;
+    KaryawanKontrak(string id, string nama, double gajiPokok)
+        : Karyawan(id, nama, gajiPokok) {
     }
+
+    string getJenis() { return "Kontrak"; }
+    double hitungTunjangan() { return 0; }
+    double hitungLembur() { return jamLembur * 15000.0; }              
+    double hitungPotongan(double gajiKotor) { return gajiKotor * 0.01; }
 };
+
 
 class Magang : public Karyawan {
 public:
-    Magang(string i, string n, double g) : Karyawan(i, n, g) {}
+    Magang(string id, string nama, double gajiPokok)
+        : Karyawan(id, nama, gajiPokok) {
+    }
 
-    string getJenis() const override { return "Magang"; }
-    double hitungTunjangan() const override { return 0; }
-    double hitungLembur() const override { return 0; }
-    double hitungPotongan(double) const override { return 0; }
+    string getJenis() { return "Magang"; }
+    double hitungTunjangan() { return 0; }
+    double hitungLembur() { return 0; }
+    double hitungPotongan(double gajiKotor) { return 0; }
 };
